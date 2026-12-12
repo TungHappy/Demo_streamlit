@@ -1,6 +1,7 @@
-import pandas as pd
 import numpy as np
+import pandas as pd
 import streamlit as st
+
 
 @st.cache_data
 def get_ecommerce_data() -> pd.DataFrame:
@@ -19,6 +20,7 @@ def get_ecommerce_data() -> pd.DataFrame:
         "Giá trung bình (Dynamic Pricing)": dynamic_price,
         "Tỷ lệ chuyển đổi (%)": np.round(np.random.uniform(1.8, 4.5, 24), 2),
     })
+
 
 @st.cache_data
 def get_fintech_data(n_tx: int = 300) -> pd.DataFrame:
@@ -46,6 +48,7 @@ def get_fintech_data(n_tx: int = 300) -> pd.DataFrame:
         "Trạng thái": ["Hợp lệ"] * n_valid + ["Cảnh báo Gian lận"] * n_fraud,
     })
 
+
 @st.cache_data
 def get_sports_data() -> pd.DataFrame:
     """Tạo dữ liệu phân tích hiệu suất & chấn thương cầu thủ."""
@@ -62,13 +65,15 @@ def get_sports_data() -> pd.DataFrame:
         "Chuyền tịnh tiến (%)": [82, 88, 71, 85, 79, 76, 68, 74],
     })
 
+
 @st.cache_data
 def get_pitch_heatmap_data() -> np.ndarray:
     """Tạo ma trận bản đồ nhiệt di chuyển trên sân bóng (6x10)."""
     np.random.seed(42)
     pitch_z = np.random.poisson(lam=4, size=(6, 10))
-    pitch_z[2:4, 6:9] += 9  # Khu vực hoạt động mạnh ở hành lang trong cánh phải
+    pitch_z[2:4, 6:9] += 9
     return pitch_z
+
 
 def get_product_recommendations() -> dict[str, list[str]]:
     """Danh mục gợi ý sản phẩm mua kèm."""
