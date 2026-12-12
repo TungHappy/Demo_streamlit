@@ -6,42 +6,50 @@ import streamlit as st
 @st.cache_data
 def get_ecommerce_data() -> pd.DataFrame:
     """Tạo dữ liệu mô phỏng cho lĩnh vực Thương mại điện tử & Bán lẻ."""
-    np.random.seed(42)
+    rng = np.random.default_rng(42)
     hours = [f"{h:02d}:00" for h in range(24)]
-    traffic_multiplier = [0.4 if h < 7 else (1.8 if 19 <= h <= 22 else 1.0) for h in range(24)]
+    traffic_multiplier = np.array([0.4 if h < 7 else (1.8 if 19 <= h <= 22 else 1.0) for h in range(24)])
     dynamic_price = [
-        100 + (25 if 19 <= h <= 22 else (-10 if h < 7 else 5)) + np.random.randint(-3, 4)
+        100 + (25 if 19 <= h <= 22 else (-10 if h < 7 else 5)) + int(rng.integers(-3, 4))
         for h in range(24)
     ]
 
+    # Tỷ lệ chuyển đổi cao hơn vào khung giờ cao điểm buổi tối, trung bình ~3.23%
+    cr_base = np.array([
+        2.10, 1.95, 1.85, 1.80, 1.85, 2.05, 2.40, 2.85,
+        3.10, 3.25, 3.35, 3.45, 3.55, 3.30, 3.20, 3.30,
+        3.50, 3.85, 4.20, 4.55, 4.75, 4.50, 4.10, 3.12,
+    ])
+    conversion_rate = np.round(np.clip(cr_base + rng.uniform(-0.12, 0.12, 24), 1.5, 5.5), 2)
+
     return pd.DataFrame({
         "Khung giờ": hours,
-        "Lượt truy cập": np.round(np.random.randint(500, 5000, 24) * traffic_multiplier).astype(int),
+        "Lượt truy cập": np.round(rng.integers(500, 5000, 24) * traffic_multiplier).astype(int),
         "Giá trung bình (Dynamic Pricing)": dynamic_price,
-        "Tỷ lệ chuyển đổi (%)": np.round(np.random.uniform(1.8, 4.5, 24), 2),
+        "Tỷ lệ chuyển đổi (%)": conversion_rate,
     })
 
 
 @st.cache_data
 def get_fintech_data(n_tx: int = 300) -> pd.DataFrame:
     """Tạo dữ liệu mô phỏng giao dịch & phát hiện gian lận FinTech."""
-    np.random.seed(42)
+    rng = np.random.default_rng(42)
     n_valid = int(n_tx * 0.93)
     n_fraud = n_tx - n_valid
 
     return pd.DataFrame({
-        "Thời gian xử lý (ms)": np.round(np.random.exponential(scale=15, size=n_tx) + 5, 1),
+        "Thời gian xử lý (ms)": np.round(rng.exponential(scale=15, size=n_tx) + 5, 1),
         "Giá trị giao dịch (Triệu VNĐ)": np.round(
             np.concatenate([
-                np.random.lognormal(1.5, 0.8, n_valid),
-                np.random.uniform(50, 150, n_fraud),
+                rng.lognormal(1.5, 0.8, n_valid),
+                rng.uniform(50, 150, n_fraud),
             ]),
             2,
         ),
         "Khoảng cách địa lý bất thường (km)": np.round(
             np.concatenate([
-                np.random.uniform(0, 30, n_valid),
-                np.random.uniform(500, 3000, n_fraud),
+                rng.uniform(0, 30, n_valid),
+                rng.uniform(500, 3000, n_fraud),
             ]),
             1,
         ),
@@ -69,8 +77,8 @@ def get_sports_data() -> pd.DataFrame:
 @st.cache_data
 def get_pitch_heatmap_data() -> np.ndarray:
     """Tạo ma trận bản đồ nhiệt di chuyển trên sân bóng (6x10)."""
-    np.random.seed(42)
-    pitch_z = np.random.poisson(lam=4, size=(6, 10))
+    rng = np.random.default_rng(42)
+    pitch_z = rng.poisson(lam=4, size=(6, 10))
     pitch_z[2:4, 6:9] += 9
     return pitch_z
 
