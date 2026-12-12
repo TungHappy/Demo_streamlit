@@ -1,19 +1,17 @@
-import streamlit as st
+import numpy as np
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import streamlit as st
 
-# Kết nối với module dữ liệu riêng
 from data_provider import (
     get_ecommerce_data,
     get_fintech_data,
-    get_sports_data,
     get_pitch_heatmap_data,
     get_product_recommendations,
+    get_sports_data,
 )
 
-# ==========================================
-# CẤU HÌNH TRANG & GIAO DIỆN (CSS TÙY CHỈNH)
-# ==========================================
 st.set_page_config(
     page_title="Data Analytics Hub | Đa Lĩnh Vực",
     page_icon="📊",
@@ -23,7 +21,6 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-    /* Tùy chỉnh thẻ KPI tương thích cả Light & Dark mode */
     div[data-testid="metric-container"] {
         background-color: rgba(99, 102, 241, 0.08);
         border: 1px solid rgba(99, 102, 241, 0.25);
@@ -31,7 +28,6 @@ st.markdown("""
         border-radius: 10px;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
     }
-    /* Tùy chỉnh hộp thông tin lý thuyết */
     .info-card {
         background-color: #F8F9FA;
         color: #1F2937;
@@ -57,9 +53,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# HÀM HIỂN THỊ KHUNG THÔNG TIN LĨNH VỰC
-# ==========================================
+
 def render_domain_overview(goal: str, inputs: str, kpis: str, application: str) -> None:
     col1, col2 = st.columns(2)
     with col1:
@@ -81,9 +75,25 @@ def render_domain_overview(goal: str, inputs: str, kpis: str, application: str) 
         </div>
         """, unsafe_allow_html=True)
 
-# ==========================================
-# CÁC VIEW PHÂN TÍCH THEO LĨNH VỰC
-# ==========================================
+
+def predict_loan_linear_model(telco_score: float, ewallet_tx: float, requested_loan: float) -> dict[str, float]:
+    """Mô hình tuyến tính (Linear Score + Sigmoid) dự đoán xác suất duyệt vay."""
+    x_telco = (telco_score - 50.0) / 50.0
+    x_ewallet = min(ewallet_tx, 200.0) / 200.0
+    x_loan = (requested_loan - 5.0) / 95.0
+
+    # Trọng số mô hình tuyến tính: w1=+1.9, w2=+1.2, w3=-1.7, bias=-0.5
+    z = -0.5 + (1.9 * x_telco) + (1.2 * x_ewallet) - (1.7 * x_loan)
+    approval_prob = float(1.0 / (1.0 + np.exp(-z)))
+    credit_score = int(np.clip(300 + approval_prob * 550, 300, 850))
+
+    return {
+        "z": float(z),
+        "approval_prob": approval_prob,
+        "credit_score": float(credit_score),
+    }
+
+
 def render_ecommerce_view() -> None:
     st.title("🛒 Thương mại điện tử & Bán lẻ (E-commerce & Retail)")
     st.markdown("*Sở hữu lượng dữ liệu hành vi người dùng khổng lồ theo thời gian thực.*")
@@ -128,12 +138,30 @@ def render_ecommerce_view() -> None:
     )
     st.plotly_chart(fig_ecom, use_container_width=True)
 
+    st.subheader("🔎 Phân tích Xu hướng Dữ liệu Thương mại điện tử")
+    peak_row = ecom_df.loc[ecom_df["Lượt truy cập"].idxmax()]
+    low_row = ecom_df.loc[ecom_df["Lượt truy cập"].idxmin()]
+    price_corr = ecom_df["Giá trung bình (Dynamic Pricing)"].corr(ecom_df["Lượt truy cập"])
+    evening_cr = ecom_df.iloc[19:23]["Tỷ lệ chuyển đổi (%)"].mean()
+    night_cr = ecom_df.iloc[0:7]["Tỷ lệ chuyển đổi (%)"].mean()
+
+    st.markdown(f"""
+    * **Khung giờ cao điểm:** Đạt đỉnh lưu lượng vào **{peak_row['Khung giờ']}** với **{peak_row['Lượt truy cập']:,} lượt truy cập**, trùng pha với giai đoạn tăng giá động (19h–22h).
+    * **Khung giờ thấp điểm:** Thấp nhất vào **{low_row['Khung giờ']}** (**{low_row['Lượt truy cập']:,} lượt truy cập**), phù hợp chạy flash sale hoặc giảm giá để kích cầu.
+    * **Tương quan giá động & lưu lượng:** Hệ số tương quan đạt **`{price_corr:.2f}`**, cho thấy chỉ số giá tăng mạnh khi nhu cầu truy cập dâng cao.
+    * **Hiệu quả chuyển đổi theo phiên:** Tỷ lệ chuyển đổi trung bình buổi tối (19h–22h) là **{evening_cr:.2f}%** so với **{night_cr:.2f}%** khung đêm (00h–06h).
+    """)
+
+    st.subheader("📋 Bảng Dữ liệu Chi tiết theo Khung Giờ")
+    st.dataframe(ecom_df, use_container_width=True, hide_index=True)
+
     st.subheader("🛍️ Demo Hệ thống Gợi ý Sản phẩm (Recommendation Engine)")
     recommendations = get_product_recommendations()
     selected_item = st.selectbox("Chọn sản phẩm khách hàng đang xem:", list(recommendations.keys()))
     cols = st.columns(3)
     for idx, rec in enumerate(recommendations[selected_item]):
         cols[idx].success(f"**Gợi ý #{idx+1}:** {rec}")
+
 
 def render_fintech_view() -> None:
     st.title("💳 Công nghệ Tài chính & Ngân hàng (FinTech & Banking)")
@@ -168,17 +196,35 @@ def render_fintech_view() -> None:
     fig_fin.update_layout(margin=dict(l=20, r=20, t=30, b=20))
     st.plotly_chart(fig_fin, use_container_width=True)
 
-    st.subheader("⚡ Mô phỏng Duyệt Khoản Vay Tự Động (Alternative Data)")
+    st.subheader("📋 Bảng Dữ liệu Giao dịch Giám sát")
+    st.dataframe(fintech_df, use_container_width=True, hide_index=True)
+
+    st.subheader("⚡ Mô phỏng Duyệt Khoản Vay Tự Động (Mô hình Tuyến tính)")
     c1, c2, c3 = st.columns(3)
     telco_score = c1.slider("Lịch sử thanh toán cước viễn thông đúng hạn (%)", 50, 100, 95)
     ewallet_tx = c2.number_input("Số giao dịch ví điện tử/tháng", 0, 200, 45)
     requested_loan = c3.number_input("Khoản vay đề xuất (Triệu VNĐ)", 5, 100, 25)
 
-    credit_score = int((telco_score * 5.5) + min(ewallet_tx * 1.5, 200) - (requested_loan * 0.8))
-    if credit_score >= 620:
-        st.success(f"✅ **PHÊ DUYỆT TỰ ĐỘNG** | Điểm tín dụng thay thế: **{credit_score}/850** (Giải ngân trong 30 giây)")
+    model_out = predict_loan_linear_model(telco_score, ewallet_tx, requested_loan)
+    prob_pct = model_out["approval_prob"] * 100
+    credit_score = int(model_out["credit_score"])
+
+    st.caption(
+        f"Phương trình tuyến tính: `z = -0.5 + 1.9·x_telco + 1.2·x_ewallet - 1.7·x_loan` "
+        f"→ `z = {model_out['z']:.2f}` | Xác suất duyệt: **{prob_pct:.1f}%**"
+    )
+
+    if model_out["approval_prob"] >= 0.65:
+        st.success(
+            f"✅ **PHÊ DUYỆT TỰ ĐỘNG** | Điểm tín dụng: **{credit_score}/850** "
+            f"| Xác suất duyệt: **{prob_pct:.1f}%**"
+        )
     else:
-        st.warning(f"⚠️ **CẦN THẨM ĐỊNH THỦ CÔNG** | Điểm tín dụng thay thế: **{credit_score}/850** (Yêu cầu bổ sung hồ sơ)")
+        st.warning(
+            f"⚠️ **CẦN THẨM ĐỊNH THỦ CÔNG** | Điểm tín dụng: **{credit_score}/850** "
+            f"| Xác suất duyệt: **{prob_pct:.1f}%**"
+        )
+
 
 def render_sports_view() -> None:
     st.title("⚽ Thể thao & Giải trí (Sports Analytics)")
@@ -191,7 +237,11 @@ def render_sports_view() -> None:
         application="Cảnh báo nguy cơ căng cơ để thay người kịp thời; tuyển trạch cầu thủ bị định giá thấp dựa trên đóng góp thực tế.",
     )
 
-    sports_df = get_sports_data()
+    sports_df = get_sports_data().copy()
+    sports_df["Chuyền tịnh tiến (%)"] = pd.to_numeric(sports_df["Chuyền tịnh tiến (%)"], errors="coerce").fillna(0)
+    sports_df["Nguy cơ chấn thương (%)"] = pd.to_numeric(sports_df["Nguy cơ chấn thương (%)"], errors="coerce").fillna(0)
+    safe_size = sports_df["Chuyền tịnh tiến (%)"].clip(lower=1.0)
+
     high_risk_count = int((sports_df["Nguy cơ chấn thương (%)"] >= 75).sum())
 
     k1, k2, k3, k4 = st.columns(4)
@@ -208,7 +258,7 @@ def render_sports_view() -> None:
             x="xG (Bàn thắng kỳ vọng)",
             y="xA (Kiến tạo kỳ vọng)",
             text="Cầu thủ",
-            size="Chuyền tịnh tiến (%)",
+            size=safe_size,
             color="Chuyền tịnh tiến (%)",
             color_continuous_scale="Viridis",
             height=400,
@@ -227,15 +277,16 @@ def render_sports_view() -> None:
         )
         st.plotly_chart(fig_heat, use_container_width=True)
 
-    st.subheader("🩺 Giám sát Thể lực & Cảnh báo Nguy cơ Chấn thương (GPS Vest)")
-    st.dataframe(
-        sports_df.style.background_gradient(subset=["Nguy cơ chấn thương (%)"], cmap="Reds"),
-        use_container_width=True,
-    )
+    st.subheader("🩺 Bảng Thống kê & Giám sát Nguy cơ Chấn thương (GPS Vest)")
+    try:
+        styled_sports = sports_df.style.background_gradient(
+            subset=["Nguy cơ chấn thương (%)"], cmap="Reds", vmin=0, vmax=100
+        ).format({"Nguy cơ chấn thương (%)": "{:.0f}%", "Chuyền tịnh tiến (%)": "{:.0f}%"})
+        st.dataframe(styled_sports, use_container_width=True, hide_index=True)
+    except Exception:
+        st.dataframe(sports_df, use_container_width=True, hide_index=True)
 
-# ==========================================
-# ĐIỀU HƯỚNG CHÍNH (MAIN)
-# ==========================================
+
 def main() -> None:
     with st.sidebar:
         st.markdown("## 📊 Data Analytics Hub")
@@ -259,6 +310,7 @@ def main() -> None:
         render_fintech_view()
     elif selected_domain == "⚽ Thể thao & Giải trí (Sports)":
         render_sports_view()
+
 
 if __name__ == "__main__":
     main()
