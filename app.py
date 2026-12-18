@@ -21,13 +21,6 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-    div[data-testid="metric-container"] {
-        background-color: rgba(99, 102, 241, 0.08);
-        border: 1px solid rgba(99, 102, 241, 0.25);
-        padding: 15px 20px;
-        border-radius: 10px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-    }
     .info-card {
         background-color: #F8F9FA;
         color: #1F2937;
@@ -106,12 +99,6 @@ def render_ecommerce_view() -> None:
     )
 
     ecom_df = get_ecommerce_data()
-
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Tỷ lệ chuyển đổi (CR)", f"{ecom_df['Tỷ lệ chuyển đổi (%)'].mean():.2f}%", "+0.45%")
-    k2.metric("Giá trị vòng đời (CLV)", "4.85M ₫", "+12.3%")
-    k3.metric("Tỷ lệ rời bỏ (Churn)", "14.2%", "-1.8%", delta_color="inverse")
-    k4.metric("Đơn hàng trung bình (AOV)", "620K ₫", "+35K ₫")
 
     st.subheader("📈 Mô phỏng Định giá động (Dynamic Pricing) & Lưu lượng truy cập")
     fig_ecom = go.Figure()
@@ -235,14 +222,6 @@ def render_sports_view() -> None:
     sports_df["Chuyền tịnh tiến (%)"] = pd.to_numeric(sports_df["Chuyền tịnh tiến (%)"], errors="coerce").fillna(0)
     sports_df["Nguy cơ chấn thương (%)"] = pd.to_numeric(sports_df["Nguy cơ chấn thương (%)"], errors="coerce").fillna(0)
     safe_size = sports_df["Chuyền tịnh tiến (%)"].clip(lower=1.0)
-
-    high_risk_count = int((sports_df["Nguy cơ chấn thương (%)"] >= 75).sum())
-
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Tổng xG toàn đội", f"{sports_df['xG (Bàn thắng kỳ vọng)'].sum():.2f}", "+0.65")
-    k2.metric("Tổng xA toàn đội", f"{sports_df['xA (Kiến tạo kỳ vọng)'].sum():.2f}", "+0.40")
-    k3.metric("Chuyền tịnh tiến TB", f"{sports_df['Chuyền tịnh tiến (%)'].mean():.1f}%", "+3.2%")
-    k4.metric("Cảnh báo chấn thương", f"{high_risk_count} Cầu thủ", "Cần theo dõi sát", delta_color="off")
 
     col_chart1, col_chart2 = st.columns(2)
     with col_chart1:
