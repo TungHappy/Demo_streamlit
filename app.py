@@ -146,10 +146,10 @@ def render_ecommerce_view() -> None:
     night_cr = ecom_df.iloc[0:7]["Tỷ lệ chuyển đổi (%)"].mean()
 
     st.markdown(f"""
-    * **Khung giờ cao điểm:** Đạt đỉnh lưu lượng vào **{peak_row['Khung giờ']}** với **{peak_row['Lượt truy cập']:,} lượt truy cập**, trùng pha với giai đoạn tăng giá động (19h–22h).
-    * **Khung giờ thấp điểm:** Thấp nhất vào **{low_row['Khung giờ']}** (**{low_row['Lượt truy cập']:,} lượt truy cập**), phù hợp chạy flash sale hoặc giảm giá để kích cầu.
-    * **Tương quan giá động & lưu lượng:** Hệ số tương quan đạt **`{price_corr:.2f}`**, cho thấy chỉ số giá tăng mạnh khi nhu cầu truy cập dâng cao.
-    * **Hiệu quả chuyển đổi theo phiên:** Tỷ lệ chuyển đổi trung bình buổi tối (19h–22h) là **{evening_cr:.2f}%** so với **{night_cr:.2f}%** khung đêm (00h–06h).
+- **Khung giờ cao điểm:** Đạt đỉnh lưu lượng vào **{peak_row['Khung giờ']}** với **{peak_row['Lượt truy cập']:,} lượt truy cập**, trùng pha với giai đoạn tăng giá động (19h–22h).
+- **Khung giờ thấp điểm:** Thấp nhất vào **{low_row['Khung giờ']}** (**{low_row['Lượt truy cập']:,} lượt truy cập**), phù hợp chạy flash sale hoặc giảm giá để kích cầu.
+- **Tương quan giá động & lưu lượng:** Hệ số tương quan đạt **`{price_corr:.2f}`**, cho thấy chỉ số giá tăng mạnh khi nhu cầu truy cập dâng cao.
+- **Hiệu quả chuyển đổi theo phiên:** Tỷ lệ chuyển đổi trung bình buổi tối (19h–22h) là **{evening_cr:.2f}%** so với **{night_cr:.2f}%** khung đêm (00h–06h).
     """)
 
     st.subheader("📋 Bảng Dữ liệu Chi tiết theo Khung Giờ")
@@ -175,12 +175,6 @@ def render_fintech_view() -> None:
     )
 
     fintech_df = get_fintech_data()
-
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Tỷ lệ nợ xấu (NPL)", "1.48%", "-0.22%", delta_color="inverse")
-    k2.metric("Biên lãi ròng (NIM)", "4.15%", "+0.18%")
-    k3.metric("Độ chính xác (Precision)", "99.4%", "+0.3%")
-    k4.metric("Tốc độ khóa thẻ TB", f"{fintech_df['Thời gian xử lý (ms)'].mean():.1f} ms", "-4 ms", delta_color="inverse")
 
     st.subheader("🛡️ Giám sát Giao dịch & Phát hiện Gian lận Thời gian thực")
     fig_fin = px.scatter(
